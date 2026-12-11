@@ -1,0 +1,26 @@
+name: Render dashboard
+on:
+  schedule:
+    - cron: "*/15 * * * *"   # GitHub may run this a few minutes late
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["render.py", ".github/workflows/render.yml"]
+permissions:
+  contents: write
+concurrency: { group: render, cancel-in-progress: true }
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install Pillow==11.*
+      - run: TZ=Pacific/Auckland python render.py --out out
+      - name: Commit image
+        run: |
+          git config user.name "dashboard-bot"
+          git config user.email "dashboard-bot@users.noreply.github.com"
+          git add out
+          git diff --cached --quiet || git commit -m "Render $(date -u +%FT%TZ)" && git push

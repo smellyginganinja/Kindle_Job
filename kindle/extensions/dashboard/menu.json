@@ -1,0 +1,8 @@
+{
+  "items": [
+    {"name": "Dashboard", "priority": 0, "items": [
+      {"name": "Start dashboard", "priority": 1, "action": "/bin/sh", "params": "-c 'nohup /mnt/us/dashboard/dash.sh >/mnt/us/dashboard/dash.log 2>&1 &'", "exitmenu": true},
+      {"name": "Stop dashboard", "priority": 2, "action": "/bin/sh", "params": "-c 'pkill -f dashboard/dash.sh; lipc-set-prop com.lab126.powerd preventScreenSaver 0; start lab126_gui'", "exitmenu": true}
+    ]}
+  ]
+}
