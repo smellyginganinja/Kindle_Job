@@ -1,26 +1,41 @@
 name: Render dashboard
+# GitHub's scheduler often skips or delays cron runs, so each run keeps going
+# for ~5h50m and re-renders every 15 minutes. The hourly schedule just makes
+# sure a new run picks up (and queues behind the current one) when it ends.
 on:
   schedule:
-    - cron: "*/15 * * * *"   # GitHub may run this a few minutes late
+    - cron: "7 * * * *"
   workflow_dispatch:
   push:
     branches: [main]
     paths: ["render.py", ".github/workflows/render.yml"]
 permissions:
   contents: write
-concurrency: { group: render, cancel-in-progress: true }
+concurrency:
+  group: render
+  cancel-in-progress: false
 jobs:
   render:
     runs-on: ubuntu-latest
+    timeout-minutes: 355
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
       - run: pip install Pillow==11.*
-      - run: TZ=Pacific/Auckland python render.py --out out
-      - name: Commit image
+      - name: Render every 15 minutes
+        env: { TZ: Pacific/Auckland }
         run: |
           git config user.name "dashboard-bot"
           git config user.email "dashboard-bot@users.noreply.github.com"
-          git add out
-          git diff --cached --quiet || git commit -m "Render $(date -u +%FT%TZ)" && git push
+          end=$(( $(date +%s) + 345*60 ))
+          while :; do
+            python render.py --out out || echo "render failed, keeping last picture"
+            git add out
+            if ! git diff --cached --quiet; then
+              git commit -qm "Render $(date -u +%FT%TZ)"
+              git pull -q --rebase origin main && git push -q origin HEAD:main || echo "push failed"
+            fi
+            [ $(( $(date +%s) + 15*60 )) -lt $end ] || break
+            sleep $(( 900 - $(date +%s) % 900 ))
+          done

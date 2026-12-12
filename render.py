@@ -200,10 +200,13 @@ def render(data, now=None):
         x = fc[0] + 20 + colw*i + colw/2
         day = dt.date.fromisoformat(daily["time"][k]).strftime("%a")
         d.text((x, fc[1]+95), day, font=font("SemiBold", 38), fill=0, anchor="mm")
-        icon(d, daily["weather_code"][k], int(x), fc[1]+195, 110)
+        code = daily["weather_code"][k]
+        p = daily.get("precipitation_probability_max", [None]*5)[k]
+        if code >= 51 and code < 95 and p is not None and p < 20:
+            code = 3   # rain codes with a low chance of rain read better as cloud
+        icon(d, code, int(x), fc[1]+195, 110)
         d.text((x, fc[1]+305), f"{round(daily['temperature_2m_max'][k])}°", font=font("Bold", 52), fill=0, anchor="mm")
         d.text((x, fc[1]+360), f"{round(daily['temperature_2m_min'][k])}°", font=font("Regular", 36), fill=70, anchor="mm")
-        p = daily.get("precipitation_probability_max", [None]*5)[k]
         if p is not None:
             d.text((x, fc[1]+410), f"{p}% rain", font=font("Regular", 26), fill=70, anchor="mm")
         if i:
