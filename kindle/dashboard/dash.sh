@@ -41,7 +41,8 @@ draw_full() {
 
 draw_clock() {
   [ -f out/clock.env ] || return
-  . ./out/clock.env
+  # read only NAME=number lines; never execute the downloaded file
+  eval "$(grep -E '^CELL[0-4]_[XY]=[0-9]{1,4}$' out/clock.env)"
   t=$(date +%H:%M); i=0
   for c in $(echo "$t" | sed 's/./& /g'); do
     [ "$c" = ":" ] && c=colon
