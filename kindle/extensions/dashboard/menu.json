@@ -2,7 +2,7 @@
   "items": [
     {"name": "Dashboard", "priority": 0, "items": [
       {"name": "Start dashboard", "priority": 1, "action": "/bin/sh", "params": "-c 'setsid nohup /mnt/us/dashboard/dash.sh >/mnt/us/dashboard/dash.log 2>&1 < /dev/null &'", "exitmenu": true},
-      {"name": "Stop dashboard", "priority": 2, "action": "/bin/sh", "params": "-c 'pkill -INT -f dashboard/dash.sh; sleep 2; lipc-set-prop com.lab126.powerd preventScreenSaver 0; start lab126_gui'", "exitmenu": true}
+      {"name": "Stop dashboard", "priority": 2, "action": "/bin/sh", "params": "-c 'kill -USR1 $(cat /mnt/us/dashboard/dash.pid); sleep 2; lipc-set-prop com.lab126.powerd preventScreenSaver 0; start lab126_gui'", "exitmenu": true}
     ]}
   ]
 }

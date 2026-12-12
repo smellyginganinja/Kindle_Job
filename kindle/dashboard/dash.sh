@@ -9,14 +9,16 @@ cd "$DIR" || exit 1
 mkdir -p out/glyphs
 
 cleanup() {
+  rm -f "$DIR/dash.pid"
   lipc-set-prop com.lab126.powerd preventScreenSaver 0
   start lab126_gui 2>/dev/null
   exit 0
 }
 # Stopping the reading UI also sends TERM/HUP to anything it launched (KUAL, us),
 # so ignore those; the KUAL "Stop dashboard" item sends INT instead.
-trap '' HUP TERM
-trap cleanup INT
+trap '' HUP TERM INT
+trap cleanup USR1
+echo $$ > "$DIR/dash.pid"
 
 # Take over the screen: stop the reading UI, keep the device awake, front light off.
 stop lab126_gui 2>/dev/null
@@ -31,11 +33,13 @@ get() {  # -k: the Kindle's built-in certificate list is too old for GitHub
 
 fetch() {
   lipc-set-prop com.lab126.cmd wirelessEnable 1
-  i=0; while [ $i -lt 30 ] && ! lipc-get-prop com.lab126.wifid cmState | grep -q CONNECTED; do sleep 1; i=$((i+1)); done
-  get dashboard.png
-  get clock.env
+  i=0; while [ $i -lt 30 ] && [ "$(lipc-get-prop com.lab126.wifid cmState 2>/dev/null)" != CONNECTED ]; do sleep 1; i=$((i+1)); done
+  ok=1
+  get dashboard.png || ok=0
+  get clock.env || ok=0
   for g in 0 1 2 3 4 5 6 7 8 9 colon; do [ -f "out/glyphs/$g.png" ] || get "glyphs/$g.png"; done
   lipc-set-prop com.lab126.cmd wirelessEnable 0   # radio off between fetches saves battery
+  [ $ok = 1 ]
 }
 
 draw_full() {
@@ -59,7 +63,8 @@ last=-999
 while true; do
   now=$(( $(date +%s) / 60 ))
   if [ $((now - last)) -ge $FETCH_EVERY ]; then
-    fetch; draw_full; last=$now
+    # on failure keep the old picture and retry next minute
+    if fetch; then draw_full; last=$now; else echo "$(date) fetch failed"; fi
   fi
   draw_clock
   sleep $(( 60 - $(date +%S | sed 's/^0//') ))
