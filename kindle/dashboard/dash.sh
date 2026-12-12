@@ -59,15 +59,17 @@ draw_clock() {
   done
 }
 
-last=-999
+last=-999; shown=0
 while true; do
   now=$(( $(date +%s) / 60 ))
   if [ $((now - last)) -ge $FETCH_EVERY ]; then
     # on failure keep the old picture and retry next minute
-    if fetch; then draw_full; last=$now
+    if fetch; then draw_full; shown=1; last=$now
     else
       echo "$(date) fetch failed"
-      if [ ! -f out/dashboard.png ]; then
+      if [ -f out/dashboard.png ]; then
+        [ "$shown" = 1 ] || { draw_full; shown=1; }   # show the last saved picture (e.g. copied over USB)
+      else
         eips -c; eips 3 10 "Dashboard: waiting for Wi-Fi..."
         eips 3 12 "Hold the power button 40s to exit."
       fi
