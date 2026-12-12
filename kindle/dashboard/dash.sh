@@ -13,11 +13,14 @@ cleanup() {
   start lab126_gui 2>/dev/null
   exit 0
 }
-trap cleanup INT TERM
+# Stopping the reading UI also sends TERM/HUP to anything it launched (KUAL, us),
+# so ignore those; the KUAL "Stop dashboard" item sends INT instead.
+trap '' HUP TERM
+trap cleanup INT
 
 # Take over the screen: stop the reading UI, keep the device awake, front light off.
 stop lab126_gui 2>/dev/null
-sleep 2
+sleep 3
 lipc-set-prop com.lab126.powerd preventScreenSaver 1
 lipc-set-prop com.lab126.powerd flIntensity 0 2>/dev/null
 for f in /sys/class/backlight/*/brightness; do echo 0 > "$f" 2>/dev/null; done
