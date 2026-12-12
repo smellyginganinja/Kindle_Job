@@ -64,7 +64,14 @@ while true; do
   now=$(( $(date +%s) / 60 ))
   if [ $((now - last)) -ge $FETCH_EVERY ]; then
     # on failure keep the old picture and retry next minute
-    if fetch; then draw_full; last=$now; else echo "$(date) fetch failed"; fi
+    if fetch; then draw_full; last=$now
+    else
+      echo "$(date) fetch failed"
+      if [ ! -f out/dashboard.png ]; then
+        eips -c; eips 3 10 "Dashboard: waiting for Wi-Fi..."
+        eips 3 12 "Hold the power button 40s to exit."
+      fi
+    fi
   fi
   draw_clock
   sleep $(( 60 - $(date +%S | sed 's/^0//') ))
